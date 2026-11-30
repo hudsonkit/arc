@@ -1,6 +1,6 @@
 {
   "name": "@hudsonkit/arc-viewer",
-  "version": "0.15.1",
+  "version": "0.15.2",
   "description": "Native React renderers for diagrams as code, including interactive Mermaid sequences",
   "type": "module",
   "publishConfig": {
