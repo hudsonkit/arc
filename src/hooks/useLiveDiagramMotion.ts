@@ -99,7 +99,7 @@ class DiagramMotionRegistry {
 }
 
 export function useLiveDiagramMotion(target: ArcDiagramData, enabled: boolean | undefined) {
-  const [, changed] = useReducer(value => value + 1, 0)
+  const [membership, changed] = useReducer(value => value + 1, 0)
   const store = useMemo(() => new DiagramMotionRegistry(target.id), [target.id])
   const latest = useRef(target)
   const animateUpdates = !!enabled
@@ -130,13 +130,18 @@ export function useLiveDiagramMotion(target: ArcDiagramData, enabled: boolean | 
     for (const values of store.groups.values()) for (const value of Object.values(values)) value.stop()
   }, [store])
 
-  const nodes = { ...target.nodes }, nodeData = { ...target.nodeData }
-  const motionNodes: Record<string, LiveNodeMotion> = {}
-  for (const [id, entry] of store.nodes) {
-    motionNodes[id] = entry.values
-    if (animateUpdates && !nodes[id]) { nodes[id] = entry.node; nodeData[id] = entry.data }
-  }
-  return { data: { ...target, nodes, nodeData }, nodes: motionNodes, groups: Object.fromEntries(store.groups) }
+  // Stable identity between renders: fit and view-framing effects depend on
+  // `data.nodes`, and they set state, so a fresh object here loops forever.
+  return useMemo(() => {
+    const nodes = { ...target.nodes }, nodeData = { ...target.nodeData }
+    const motionNodes: Record<string, LiveNodeMotion> = {}
+    for (const [id, entry] of store.nodes) {
+      motionNodes[id] = entry.values
+      if (animateUpdates && !nodes[id]) { nodes[id] = entry.node; nodeData[id] = entry.data }
+    }
+    return { data: { ...target, nodes, nodeData }, nodes: motionNodes, groups: Object.fromEntries(store.groups) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- membership marks store mutations
+  }, [target, animateUpdates, store, membership])
 }
 
 export function readCameraMotion(camera: LiveCameraMotion): LiveCamera {
